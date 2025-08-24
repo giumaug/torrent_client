@@ -1,0 +1,17 @@
+d
+ 8:announce35:https://torrent.ubuntu.com/announce
+ 13:announce-list
+ l
+  l35:https://torrent.ubuntu.com/announcee
+  l40:https://ipv6.torrent.ubuntu.com/announcee
+ e
+ 7:comment29:Ubuntu CD releases.ubuntu.com10:created by13:mktorrent 1.1
+ 13:creation datei1744895485e
+ 4:info
+ d
+  6:lengthi6278520832e
+  4:name30:ubuntu-25.04-desktop-amd64.iso
+  12:piece lengthi262144e
+  6:pieces479020:--blob--
+ e
+e

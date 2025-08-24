@@ -1,0 +1,21 @@
+d
+ 8:announce46:http://torrent.fedoraproject.org:6969/announce
+ 10:created by13:mktorrent 1.1
+ 13:creation datei1730219628e
+ 4:info
+ d
+  5:files
+  l
+   d
+    6:lengthi1062e
+    4:pathl41:Fedora-Workstation-41-1.4-x86_64-CHECKSUMe
+   e
+   d
+    6:lengthi2458187776e
+    4:pathl41:Fedora-Workstation-Live-x86_64-41-1.4.isoe
+   e
+  e
+  4:name33:Fedora-Workstation-Live-x86_64-4112:piece lengthi262144e
+  6:pieces187560:--blob--
+ e
+e

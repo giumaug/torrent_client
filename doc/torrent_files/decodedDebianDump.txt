@@ -1,0 +1,12 @@
+d
+ 8:announce41:http://bttracker.debian.org:6969/announce
+ 7:comment33:Debian CD from cdimage.debian.org10:created by13:mktorrent 1.1
+ 13:creation datei1747482459e
+ 4:info
+  d
+   6:lengthi709885952e
+   4:name36:debian-edu-12.11.0-amd64-netinst.iso
+   12:piece lengthi262144e
+   6:pieces54160:--blob-
+  e
+e

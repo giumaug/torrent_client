@@ -1,0 +1,44 @@
+d
+ 8:announce46:udp://tracker.openbittorrent.com:6969/announce
+ 13:announce-list
+ l
+  l46:udp://tracker.openbittorrent.com:6969/announcee
+  l43:udp://tracker.coppersurfer.tk:6969/announcee
+  l45:http://tracker.openbittorrent.com:80/announcee
+  l33:udp://tracker.opentrackr.org:1337e
+  l49:udp://tracker.leechers-paradise.org:6969/announcee
+  l36:udp://tracker.dler.org:6969/announcee
+  l41:udp://opentracker.i2p.rocks:6969/announcee
+  l38:udp://47.ip-51-68-199.eu:6969/announcee
+  l42:udp://tracker.opentrackr.org:1337/announcee
+  l44:udp://tracker.tallpenguin.org:15800/announcee
+  l35:udp://tracker.tallpenguin.org:15760e
+  l35:udp://tracker.tallpenguin.org:15720e
+  l30:udp://9.rarbg.to:2830/announcee
+  l21:udp://9.rarbg.to:2780e
+  l48:udp://tracker.internetwarriors.net:1337/announcee
+  l35:udp://coppersurfer.tk:6969/announcee
+  l38:udp://tracker.zer0day.to:1337/announcee
+ e
+ 13:creation datei1751571709e
+ 4:info
+ d
+  5:files
+  l
+   d
+    6:lengthi2175e
+    4:pathl38:Request High Bitrate Stuff in Here.txte
+    10:path.utf-8l38:Request High Bitrate Stuff in Here.txte
+   e
+   d
+    6:lengthi53322623713e
+    4:pathl68:Spectre.2015.UHD.BluRay.2160p.DTS-HD.MA.7.1.HEVC.REMUX-FraMeSToR.mkve
+    10:path.utf-8l68:Spectre.2015.UHD BluRay.2160p.DTS-HD.MA.7.1.HEVC.REMUX-FraMeSToR.mkve
+   e
+  e
+  4:name67:Spectre 2015 2160p BluRay REMUX HEVC DTS-HD.MA.7.1-FraMeSToR [RiCK]
+  10:name.utf-867:Spectre 2015 2160p BluRay REMUX HEVC DTS-HD.MA.7.1-FraMeSToR [RiCK]
+  12:piece lengthi8388608e
+  6:pieces2:aa
+ e
+e
