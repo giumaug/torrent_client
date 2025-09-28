@@ -1,0 +1,28 @@
+main.cpp compilation:
+// bencode lib: https://github.com/jimporter/bencode.hpp
+//g++ -ggdb -std=c++20 -I./torrent -I/home/peppe/Desktop/cpr/install/include ./main.cpp -o main -L/home/peppe/Desktop/cpr/install/lib -lcpr -lcrypto -lcurl -lssl
+
+https://stackoverflow.com/questions/73627065/how-to-link-openssl-in-cmake-propely
+
+https://stackoverflow.com/questions/13703647/how-to-properly-add-include-directories-with-cmake
+
+#https://stackoverflow.com/questions/72926801/cmake-target-include-directories-do-i-use-public-private-or-interface
+
+https://www.f-ax.de/dev/2020/10/07/cmake-config-package.html ????
+
+https://stackoverflow.com/questions/54545465/how-to-use-cmake-to-check-if-some-libraries-exists-before-build-our-sources/54548499
+
+#TO BUILD:
+#cmake -Bbuild -DCMAKE_BUILD_TYPE=Release
+#cmake --build build
+
+Dependencies management in cmake:
+https://cmake.org/cmake/help/latest/guide/using-dependencies/index.html
+
+wrapper cmake for pkg-config:
+
+#find_package(PkgConfig REQUIRED)
+#pkg_check_modules(OPENSSL openssl REQUIRED)
+
+progress bar lib:
+https://github.com/p-ranav/indicators/tree/master/include/indicators
