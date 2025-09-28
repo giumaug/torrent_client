@@ -1,71 +1,69 @@
 #include <string>
+#include <vector>
+#include <mutex>
+#include <queue>
+#include "Message.hpp"
 
-constexpr auto wrong_payload = "Wrong payload.";
-constexpr auto connect_failed = "Open session failed.";
-constexpr auto read_error = "Read error.";
-constexpr auto write_error = "Write error.";
-constexpr auto handshake_error = "Write error.";
-constexpr auto generic_error = "Generic error.";
-
-enum EX_CODE
+enum DOWNLOAD_STATUS
 {
-	WRONG_PAYLOAD,
-	OPEN_SESSION_FAILED,
-	READ_ERROR,
-	WRITE_ERROR,
-	HANDSHAKE_ERROR,
-	GENERIC_ERROR,
+  NOT_DOWNLOADED,
+  DOWNLOADING,
+  DOWNLOADED
 };
 
-class TorrentException {
+struct BlocksBuffer
+{
+  std::vector<char> data;
+  std::vector<bool> status;
+  unsigned int num = 0;
+  unsigned int index = 0;
   public:
-    TorrentException (EX_CODE _ex) : ex(_ex) {};
-    ~TorrentException (){};
-    std::string description() {
-	  std::string errorDesc;	 
-        switch(ex) {
-          case OPEN_SESSION_FAILED:
-            errorDesc = socket_creation_failed;
-            break;
-          case WRONG_PAYLOAD:
-            errorDesc = wrong_payload;
-            break;
-          default:
-            errorDesc = generic_error;
-        }
-        return errorDesc;
-    }
-  private:
-    EX_CODE ex;
+    BlocksBuffer(unsigned int pieceLength, unsigned int blocksCount);
+    void reset();
 };
 
-enum PIECE_STATUS
+enum PEER_STATUS
 {
-	NOT_DOWNLOADED,
-	DOWNLOADING,
-	DOWNLOADED
+  CHOKED,
+  UNCHOKED
 };
 
-struct Peer {
+struct Peer
+{
   unsigned short port;
   std::string ip;
-};
-
-class Torrent {
+  unsigned int pieceIndex = 0;
+  BlocksBuffer blocksBuffer;
+  PEER_STATUS status;
+  std::vector<unsigned char> availablePieces;
   public:
-    Torrent();
-    void announce(std::string torrentURL, std::string ip, std::string port);
-    void upload();
-    void download();
-  private
-    std::string peerId;
-    std::string infoHash; 
-    std::vector<Peer> peerList;
-    std::vector<std::byte> piecesStatus;
-    std::mutext pStatusMtx;
-    unsigned int pieceLength;
-    unsigned int piecesNum;
-    static unsigned int const blockSize = 16384;
+    Peer(std::string ip, unsigned short port, unsigned int pieceLength, unsigned int blocksCount);
 };
 
+class Torrent
+{
+public:
+  Torrent(unsigned int const blockSize, unsigned int const parallelReqsNum);
+  void announce(std::string torrentURL, std::string ip, std::string port);
+  void upload();
+  void download();
 
+private:
+  void downloadFromPeer(Peer &peer);
+  bool selectPeace(PeerSession &peerSession, Peer &peer);
+  std::string peerId;
+  std::string infoHash;
+  std::vector<Peer> peers;
+  std::vector<std::byte> piecesStatus;
+  unsigned int pieceLength;
+  unsigned int piecesNum;
+  unsigned int rcvPiecesNum = 0;
+  DOWNLOAD_STATUS status;
+  std::vector<char> piecesHash;
+  std::queue<std::vector<char>> piecesQueue;
+  std::mutex pStatusMtx;
+  std::mutex pQueueMtx;
+  std::mutex statusMtx;
+  unsigned int const blockSize;       // 16384;
+  unsigned int const parallelReqsNum; // = 5;
+};
