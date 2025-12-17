@@ -2,6 +2,7 @@
 #include <vector>
 #include <mutex>
 #include <queue>
+#include <map>
 #include "Message.hpp"
 
 enum DOWNLOAD_STATUS
@@ -9,6 +10,14 @@ enum DOWNLOAD_STATUS
   NOT_DOWNLOADED,
   DOWNLOADING,
   DOWNLOADED
+};
+
+struct PieceBuffer
+{
+  unsigned int index;
+  std::vector<char> data;
+  public:
+    PieceBuffer(unsigned int _index, std::vector<char>&& _data );
 };
 
 struct BlocksBuffer
@@ -30,12 +39,14 @@ enum PEER_STATUS
 
 struct Peer
 {
+  std::atomic<bool> threadRunning = false;
   unsigned short port;
   std::string ip;
   unsigned int pieceIndex = 0;
   BlocksBuffer blocksBuffer;
   PEER_STATUS status;
   std::vector<unsigned char> availablePieces;
+  //std::mutex pStatusMtx;
   public:
     Peer(std::string ip, unsigned short port, unsigned int pieceLength, unsigned int blocksCount);
 };
@@ -44,26 +55,32 @@ class Torrent
 {
 public:
   Torrent(unsigned int const blockSize, unsigned int const parallelReqsNum);
-  void announce(std::string torrentURL, std::string ip, std::string port);
   void upload();
-  void download();
+  void download(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
+  int getPeers(std::string ip, unsigned short port);
 
 private:
+  void parseTorrentFile(std::string torrentURL);
+  void announce(std::string torrentURL, std::string ip, std::string port, std::string event);
+  void storePieces(std::string downloadedFilePath);
   void downloadFromPeer(Peer &peer);
   bool selectPeace(PeerSession &peerSession, Peer &peer);
+  std::string name;
   std::string peerId;
   std::string infoHash;
-  std::vector<Peer> peers;
+  std::map<std::string, Peer> peers;
   std::vector<std::byte> piecesStatus;
+  std::mutex pStatusMtx;
   unsigned int pieceLength;
   unsigned int piecesNum;
   unsigned int rcvPiecesNum = 0;
-  DOWNLOAD_STATUS status;
   std::vector<char> piecesHash;
-  std::queue<std::vector<char>> piecesQueue;
-  std::mutex pStatusMtx;
+  std::queue<PieceBuffer> piecesQueue;
   std::mutex pQueueMtx;
+  std::atomic<DOWNLOAD_STATUS> status;
   std::mutex statusMtx;
+  unsigned int interval = 1;
   unsigned int const blockSize;       // 16384;
   unsigned int const parallelReqsNum; // = 5;
+  std::mutex printMtx;
 };

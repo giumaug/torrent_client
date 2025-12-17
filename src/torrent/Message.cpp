@@ -1,12 +1,39 @@
 #include "Common.hpp"
 #include "Message.hpp"
+#include "iostream"
 
 void PeerSession::open(std::string ip, unsigned short port)
 {
   try
   {
-    this->socket.connect(boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(ip), port));
-  }
+    bool timeout_occurred = false;
+    boost::asio::steady_timer timer(io_context);  
+    //this->socket.connect(boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(ip), port));  
+    this->socket.async_connect(boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(ip), port),
+    [&timeout_occurred, &timer](const boost::system::error_code& ec) 
+      {
+        if (!ec && !timeout_occurred) 
+        {
+          timer.cancel();
+        }
+      });
+
+    timer.expires_after(std::chrono::milliseconds(500));
+    timer.async_wait([&](const boost::system::error_code& ec) 
+    {
+      if (!ec) 
+      {
+        timeout_occurred = true;
+        socket.cancel();
+      }
+    });
+
+    std::thread run_thread([&]() {
+      io_context.restart();
+      io_context.run();
+      });
+    run_thread.join();
+  } 
   catch (std::exception &e)
   {
     throw TorrentException(OPEN_SESSION_FAILED);
@@ -55,15 +82,33 @@ Message PeerSession::receive()
 
   try
   {
-    this->socket.receive(boost::asio::buffer(headerBuffer), MSG_WAITALL);
-    int msgLength = (headerBuffer[0] << 24) + (headerBuffer[1] << 16) + (headerBuffer[2] << 8) + headerBuffer[3];
-    message.length = msgLength;
-    message.id = static_cast<MESSAGE_ID>(headerBuffer[4]);
-    if (msgLength > 1)
+    //this->socket.receive(boost::asio::buffer(headerBuffer), MSG_WAITALL);
+    std::size_t read_data = async_receive(headerBuffer);
+    if (read_data > 0)
     {
-      std::vector<unsigned char> payloadBuffer(msgLength - 1);
-      this->socket.receive(boost::asio::buffer(payloadBuffer), MSG_WAITALL);
-      message.payload = std::move(payloadBuffer);
+      int msgLength = (headerBuffer[0] << 24) + (headerBuffer[1] << 16) + (headerBuffer[2] << 8) + headerBuffer[3];
+      message.length = msgLength;
+      message.id = static_cast<MESSAGE_ID>(headerBuffer[4]);
+      if (msgLength > 1)
+      {
+        std::vector<unsigned char> payloadBuffer(msgLength - 1);
+        //this->socket.receive(boost::asio::buffer(payloadBuffer), MSG_WAITALL);
+        std::size_t read_data = async_receive(payloadBuffer);
+        if (read_data > 0)
+        {
+          message.payload = std::move(payloadBuffer);
+        }
+        else
+        {
+          message.id = EMPTY;
+          std::cout << "ERRROR!!!!!!!!!!!" << std::endl;
+        }
+      }
+    }
+    else
+    {
+      message.id = EMPTY;
+      std::cout << "ERRROR!!!!!!!!!!!" << std::endl;
     }
   }
   catch (std::exception &e)
@@ -77,21 +122,29 @@ bool PeerSession::handshake(std::string infoHash, std::string peerId)
 {
   try
   {
-    std::vector<char> rBuffer(68);
-    std::vector<char> wBuffer;
+    std::size_t write_data = 0;
+    std::size_t read_data = 0;
+    std::vector<unsigned char> rBuffer(68);
+    std::vector<unsigned char> wBuffer;
     wBuffer.push_back(char(0x13));
     for (auto v : {'B', 'i', 't', 'T', 'o', 'r', 'r', 'e', 'n', 't', ' ', 'p', 'r', 'o', 't', 'o', 'c', 'o','l'}) wBuffer.push_back(v);
     for (auto v : {0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0}) wBuffer.push_back(char(v));
     for (auto v : infoHash) wBuffer.push_back(v);
     for (auto v : peerId) wBuffer.push_back(v);
     
-    this->socket.send(boost::asio::buffer(wBuffer), 0);
-    this->socket.receive(boost::asio::buffer(rBuffer), MSG_WAITALL);
-    return (wBuffer == rBuffer);
+    //this->socket.send(boost::asio::buffer(wBuffer), 0);
+    //this->socket.receive(boost::asio::buffer(rBuffer), MSG_WAITALL);
+    write_data = async_write(wBuffer);
+    if (write_data > 0)
+    {
+      read_data = async_receive(rBuffer);
+      //return (read_data > 0) && (wBuffer == rBuffer);
+    }
+    return (read_data > 0) && (write_data > 0);
   }
   catch (std::exception &e)
   {
-    e.what();
+    std::cout << "qui!!!!!!!!!!!!!!!!" << e.what() << std::endl;
     throw TorrentException(HANDSHAKE_ERROR);
   }
 }
@@ -113,4 +166,74 @@ std::vector<unsigned char> Message::makeRequestPayload(unsigned int index, unsig
   payload[10] = (blockSize >> 8) & 0xff;
   payload[11] = blockSize & 0xff;
   return payload;
+}
+
+std::size_t PeerSession::async_receive(std::vector<unsigned char> &buffer)
+{
+  boost::asio::steady_timer timer(io_context);  
+  bool timeout_occurred = false;
+  std::size_t read_data = 0;
+  
+  boost::asio::async_read(socket,
+    boost::asio::buffer(buffer),
+      [&timeout_occurred, &read_data, &timer](const boost::system::error_code& ec, std::size_t bytes_recvd) 
+      {
+        if (!ec && !timeout_occurred) 
+        {
+          read_data = bytes_recvd;
+          timer.cancel();
+        }
+      });
+
+  timer.expires_after(std::chrono::milliseconds(500));
+  timer.async_wait([&](const boost::system::error_code& ec) 
+  {
+    if (!ec) 
+    {
+      timeout_occurred = true;
+      socket.cancel();
+    }
+  });
+
+  std::thread run_thread([&]() {
+    io_context.restart();
+    io_context.run();
+  });
+  run_thread.join();
+  return read_data;
+}
+
+std::size_t PeerSession::async_write(std::vector<unsigned char> &buffer)
+{
+  boost::asio::steady_timer timer(io_context);  
+  bool timeout_occurred = false;
+  std::size_t read_data = 0;
+  
+  boost::asio::async_write(socket,
+    boost::asio::buffer(buffer),
+      [&timeout_occurred, &read_data, &timer](const boost::system::error_code& ec, std::size_t bytes_recvd) 
+      {
+        if (!ec && !timeout_occurred) 
+        {
+          read_data = bytes_recvd;
+          timer.cancel();
+        }
+      });
+
+  timer.expires_after(std::chrono::milliseconds(500));
+  timer.async_wait([&](const boost::system::error_code& ec) 
+  {
+    if (!ec) 
+    {
+      timeout_occurred = true;
+      socket.cancel();
+    }
+  });
+
+  std::thread run_thread([&]() {
+    io_context.restart();
+    io_context.run();
+  });
+  run_thread.join();
+  return read_data;
 }

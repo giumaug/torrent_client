@@ -11,7 +11,8 @@ enum MESSAGE_ID
   BITFIELD,
   REQUEST,
   PIECE,
-  CANCEL
+  CANCEL,
+  EMPTY
 };
 
 struct Message
@@ -27,6 +28,8 @@ class PeerSession
 private:
   boost::asio::io_context io_context;
   boost::asio::ip::tcp::socket socket {io_context};
+  std::size_t async_receive(std::vector<unsigned char> &buffer);
+  std::size_t async_write(std::vector<unsigned char> &buffer);
 
 public:
   void open(std::string _ip, unsigned short _port);

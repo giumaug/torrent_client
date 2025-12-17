@@ -14,6 +14,8 @@ target_sources(Torrent
   PRIVATE
     ${CMAKE_SOURCE_DIR}/src/torrent/Torrent.cpp
     ${CMAKE_SOURCE_DIR}/src/torrent/Message.cpp
+    ${CMAKE_SOURCE_DIR}/src/torrent/Utils.cpp
+    ${CMAKE_SOURCE_DIR}/src/torrent/Dht.cpp
 )
 
 target_link_libraries(Torrent PRIVATE OpenSSL::Crypto cpr::cpr)
