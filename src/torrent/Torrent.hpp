@@ -57,6 +57,7 @@ public:
   Torrent(unsigned int const blockSize, unsigned int const parallelReqsNum);
   void upload();
   void download(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
+  void download_new(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
   int getPeers(std::string ip, unsigned short port);
 
 private:
@@ -72,6 +73,7 @@ private:
   std::vector<std::byte> piecesStatus;
   std::mutex pStatusMtx;
   unsigned int pieceLength;
+  unsigned int lastPieceLength;
   unsigned int piecesNum;
   unsigned int rcvPiecesNum = 0;
   std::vector<char> piecesHash;
