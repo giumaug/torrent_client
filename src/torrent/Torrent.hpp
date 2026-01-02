@@ -17,7 +17,8 @@ struct PieceBuffer
   unsigned int index;
   std::vector<char> data;
   public:
-    PieceBuffer(unsigned int _index, std::vector<char>&& _data );
+    //PieceBuffer(unsigned int _index, std::vector<char>&& _data );
+    PieceBuffer(unsigned int _index, std::vector<char> _data );
 };
 
 struct BlocksBuffer
@@ -26,9 +27,10 @@ struct BlocksBuffer
   std::vector<bool> status;
   unsigned int num = 0;
   unsigned int index = 0;
+  int selectedPiece = -1;
   public:
     BlocksBuffer(unsigned int pieceLength, unsigned int blocksCount);
-    void reset();
+    void reset(unsigned int pieceLength, unsigned int blocksCount);
 };
 
 enum PEER_STATUS
@@ -56,20 +58,20 @@ class Torrent
 public:
   Torrent(unsigned int const blockSize, unsigned int const parallelReqsNum);
   void upload();
-  void download(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
+  //void download(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
   void download_new(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
-  int getPeers(std::string ip, unsigned short port);
+  //int getPeers(std::string ip, unsigned short port);
 
 private:
   void parseTorrentFile(std::string torrentURL);
   void announce(std::string torrentURL, std::string ip, std::string port, std::string event);
   void storePieces(std::string downloadedFilePath);
-  void downloadFromPeer(Peer &peer);
+  void downloadFromPeer(std::string ip, unsigned short port, unsigned int pieceLength, unsigned int blocksCount);
   bool selectPeace(PeerSession &peerSession, Peer &peer);
   std::string name;
   std::string peerId;
   std::string infoHash;
-  std::map<std::string, Peer> peers;
+  //std::map<std::string, Peer> peers;
   std::vector<std::byte> piecesStatus;
   std::mutex pStatusMtx;
   unsigned int pieceLength;

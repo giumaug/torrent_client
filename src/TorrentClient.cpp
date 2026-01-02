@@ -14,7 +14,7 @@ constexpr auto dht_boostrap_node_port = 6881;
 int main()
 {
   Torrent torrent(block_size, requests_num);
-  torrent.download(torrent_file_path, dht_boostrap_node_ip, dht_boostrap_node_port, download_file_path);
+  torrent.download_new(torrent_file_path, dht_boostrap_node_ip, dht_boostrap_node_port, download_file_path);
   std::cout << "Download completed." << std::endl;
   return 0;
 }
