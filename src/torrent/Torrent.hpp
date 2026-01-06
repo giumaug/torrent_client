@@ -4,6 +4,7 @@
 #include <queue>
 #include <map>
 #include "Message.hpp"
+#include "Logger.hpp"
 
 enum DOWNLOAD_STATUS
 {
@@ -17,7 +18,6 @@ struct PieceBuffer
   unsigned int index;
   std::vector<char> data;
   public:
-    //PieceBuffer(unsigned int _index, std::vector<char>&& _data );
     PieceBuffer(unsigned int _index, std::vector<char> _data );
 };
 
@@ -48,7 +48,6 @@ struct Peer
   BlocksBuffer blocksBuffer;
   PEER_STATUS status;
   std::vector<unsigned char> availablePieces;
-  //std::mutex pStatusMtx;
   public:
     Peer(std::string ip, unsigned short port, unsigned int pieceLength, unsigned int blocksCount);
 };
@@ -56,22 +55,19 @@ struct Peer
 class Torrent
 {
 public:
-  Torrent(unsigned int const blockSize, unsigned int const parallelReqsNum);
+  Torrent(unsigned int const blockSize, unsigned int const parallelReqsNum, LogLevel logLevel);
   void upload();
-  //void download(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
-  void download_new(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
-  //int getPeers(std::string ip, unsigned short port);
+  void download(std::string torrentURL, std::string ip, uint16_t port, std::string downloadedFilePath);
 
 private:
   void parseTorrentFile(std::string torrentURL);
-  void announce(std::string torrentURL, std::string ip, std::string port, std::string event);
+  //void announce(std::string torrentURL, std::string ip, std::string port, std::string event);
   void storePieces(std::string downloadedFilePath);
   void downloadFromPeer(std::string ip, unsigned short port, unsigned int pieceLength, unsigned int blocksCount);
   bool selectPeace(PeerSession &peerSession, Peer &peer);
   std::string name;
   std::string peerId;
   std::string infoHash;
-  //std::map<std::string, Peer> peers;
   std::vector<std::byte> piecesStatus;
   std::mutex pStatusMtx;
   unsigned int pieceLength;
@@ -86,5 +82,6 @@ private:
   unsigned int interval = 1;
   unsigned int const blockSize;       // 16384;
   unsigned int const parallelReqsNum; // = 5;
-  std::mutex printMtx;
+  //std::mutex printMtx;
+  Logger logger;
 };

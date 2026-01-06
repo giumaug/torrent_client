@@ -7,8 +7,7 @@ void PeerSession::open(std::string ip, unsigned short port)
   try
   {
     bool timeout_occurred = false;
-    boost::asio::steady_timer timer(io_context);  
-    //this->socket.connect(boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(ip), port));  
+    boost::asio::steady_timer timer(io_context);    
     this->socket.async_connect(boost::asio::ip::tcp::endpoint(boost::asio::ip::make_address(ip), port),
     [&timeout_occurred, &timer](const boost::system::error_code& ec) 
       {
@@ -82,7 +81,6 @@ Message PeerSession::receive()
 
   try
   {
-    //this->socket.receive(boost::asio::buffer(headerBuffer), MSG_WAITALL);
     std::size_t read_data = async_receive(headerBuffer);
     if (read_data > 0)
     {
@@ -92,7 +90,6 @@ Message PeerSession::receive()
       if (msgLength > 1)
       {
         std::vector<unsigned char> payloadBuffer(msgLength - 1);
-        //this->socket.receive(boost::asio::buffer(payloadBuffer), MSG_WAITALL);
         std::size_t read_data = async_receive(payloadBuffer);
         if (read_data > 0)
         {
@@ -101,14 +98,12 @@ Message PeerSession::receive()
         else
         {
           message.id = EMPTY;
-          std::cout << "ERRROR!!!!!!!!!!!" << std::endl;
         }
       }
     }
     else
     {
       message.id = EMPTY;
-      std::cout << "ERRROR!!!!!!!!!!!" << std::endl;
     }
   }
   catch (std::exception &e)
@@ -132,19 +127,15 @@ bool PeerSession::handshake(std::string infoHash, std::string peerId)
     for (auto v : infoHash) wBuffer.push_back(v);
     for (auto v : peerId) wBuffer.push_back(v);
     
-    //this->socket.send(boost::asio::buffer(wBuffer), 0);
-    //this->socket.receive(boost::asio::buffer(rBuffer), MSG_WAITALL);
     write_data = async_write(wBuffer);
     if (write_data > 0)
     {
       read_data = async_receive(rBuffer);
-      //return (read_data > 0) && (wBuffer == rBuffer);
     }
     return (read_data > 0) && (write_data > 0);
   }
   catch (std::exception &e)
   {
-    std::cout << "qui!!!!!!!!!!!!!!!!" << e.what() << std::endl;
     throw TorrentException(HANDSHAKE_ERROR);
   }
 }

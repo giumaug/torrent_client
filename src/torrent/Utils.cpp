@@ -27,12 +27,12 @@ std::string randomSequence(unsigned short size, unsigned short start, unsigned s
   return val;
 }
 
-void printSha1(std::string val)
-{
-  for (int i = 0; i < 20; i++)
-  {
-    unsigned int hashVal = (unsigned char)val.at(i);
-    std::cout << std::setfill('0') << std::setw(2) << std::hex << hashVal;
-  }
-  std::cout << std::dec << std::endl;
-}
+//void printSha1(std::string val)
+//{
+//  for (int i = 0; i < 20; i++)
+//  {
+//    unsigned int hashVal = (unsigned char)val.at(i);
+//    std::cout << std::setfill('0') << std::setw(2) << std::hex << hashVal;
+//  }
+//  std::cout << std::dec << std::endl;
+//}

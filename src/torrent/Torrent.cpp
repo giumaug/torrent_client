@@ -135,75 +135,16 @@ void Torrent::parseTorrentFile(std::string torrentURL)
   }
 }
 
-Torrent::Torrent(unsigned int const _blockSize, unsigned int const _parallelReqsNum) : blockSize{_blockSize}, parallelReqsNum{_parallelReqsNum}
+Torrent::Torrent(unsigned int const _blockSize, unsigned int const _parallelReqsNum, LogLevel logLevel) : blockSize{_blockSize}, parallelReqsNum{_parallelReqsNum}, logger(logLevel)
 {
   this->peerId = randomSequence(20, 33, 126);
 }
-
-//int Torrent::getPeers(std::string ip, unsigned short port)
-//{
-//  boost::asio::io_context io_context;
-//  std::stack<DhtNode> dhtNodeStack;
-//  std::string nodeId = makeNodeId();
-//  DhtNode dhtNode(std::move(ip), port, std::move(nodeId));
-//  dhtNodeStack.push(std::move(dhtNode));
-//  boost::asio::steady_timer timer(io_context);  
-//  bool timeout_occurred = false;
-//
-// timer.expires_after(std::chrono::milliseconds(15000));
-//  timer.async_wait([&](const boost::system::error_code& ec) 
-//  {
-//    if (!ec) 
-//    {
-//      timeout_occurred = true;
-//      std::cout << "Timeout on  getPeers" << std::endl;
-//    }
-//  });
-//
-//  std::thread run_thread([&]() {
-//    io_context.restart();
-//    io_context.run();
-//  });
-//
-//  do
-//  {
-//    DhtNode dhtNode = std::move(dhtNodeStack.top());
-//    dhtNodeStack.pop();
-//    NodePeer nodePeer = findPeers(this->infoHash, dhtNode.id, dhtNode.ip, dhtNode.port);
-//    int counter = 0;
-//    if (nodePeer.peers.size() > 0)
-//    {
-//      std::cout << "found peer list with size" << nodePeer.peers.size() << std::endl;
-//      bool inserted = false;
-//      for (auto &_peer : nodePeer.peers)
-//      {
-//        auto [it, _inserted] = this->peers.emplace(std::piecewise_construct,
-//                            std::forward_as_tuple(_peer.ip + ":" + std::to_string(_peer.port)),
-//                            std::forward_as_tuple(_peer.ip, _peer.port, this->pieceLength, (this->pieceLength / this->blockSize)));
-//        //if (inserted) counter++;
-//        if (_inserted) inserted = true;
-//      }
-//      //if (counter > 20) break;
-//      if (inserted) break;
-//    }
-//    if (nodePeer.nodes.size() > 0)
-//    {
-//      for (auto &dhtNode : nodePeer.nodes)
-//      {
-//        dhtNodeStack.push(std::move(dhtNode));
-//      }
-//    }
-//    // else throw TorrentException(NO_PEER_FOUND);
-//  } while (!dhtNodeStack.empty() && !timeout_occurred);
-//  run_thread.join();
-//  return 0;
-//}
 
 void Torrent::upload()
 {
 }
 
-void Torrent::download_new(std::string torrentURL, std::string dhtBoostrapNodeIp, uint16_t dhtBoostrapNodePort, std::string downloadedFilePath)
+void Torrent::download(std::string torrentURL, std::string dhtBoostrapNodeIp, uint16_t dhtBoostrapNodePort, std::string downloadedFilePath)
 {
   std::vector<std::thread> threads;
   std::stack<DhtNode> dhtNodeStack;
@@ -223,7 +164,7 @@ void Torrent::download_new(std::string torrentURL, std::string dhtBoostrapNodeIp
       int counter = 0;
       if (nodePeer.peers.size() > 0)
       {
-        std::cout << "found peer list with size" << nodePeer.peers.size() << std::endl;
+        logger.log(DEBUG, "Found peer list with size" + std::to_string(nodePeer.peers.size()));
         bool inserted = false;
         for (auto &_peer : nodePeer.peers)
         {
@@ -244,49 +185,11 @@ void Torrent::download_new(std::string torrentURL, std::string dhtBoostrapNodeIp
 
   for (auto &t : threads)
   {
-    std::cout << "join+++++" << std::endl;
-    std::cout << "join" << threads.size() << std::endl;
     t.join();
   }
-  std::cout << "All threads completed!!!" << std::endl;
+  logger.log(DEBUG, "All threads completed!!!");
   store.join();
 }
-
-//void Torrent::download(std::string torrentURL, std::string dhtBoostrapNodeIp, uint16_t dhtBoostrapNodePort, std::string downloadedFilePath)
-//{
-//  std::vector<std::thread> threads;
-//  parseTorrentFile(torrentURL);
-//  std::thread store(&Torrent::storePieces, this, downloadedFilePath);
-//  do
-//  {
-//    int swpawnThreads = 0;
-//    getPeers(dhtBoostrapNodeIp, dhtBoostrapNodePort);
-//    std::cout << "peers size is" << peers.size() << std::endl;
-//    for (auto &[key, peer] : peers)
-//    {
-//      if (!peer.threadRunning)
-//      {
-//        //93.40.85.121:49352
-//        //peer.ip = "93.40.85.121";
-//        //peer.port = 49352;
-//        threads.emplace_back(&Torrent::downloadFromPeer, this, std::ref(peer));
-//        swpawnThreads++;
-//      }
-//    }
-//    std::cout << "swpawnThreads+++ = " << swpawnThreads << std::endl;
-//    std::this_thread::sleep_for(std::chrono::seconds(this->interval));
-//  }
-//
-//  while (this->status != DOWNLOADED);
-//  for (auto &t : threads)
-//  {
-//    std::cout << "join+++++" << std::endl;
-//    std::cout << "join" << threads.size() << std::endl;
-//    t.join();
-//  }
-//  std::cout << "All threads completed!!!" << std::endl;
-//  store.join();
-//}
 
 bool Torrent::selectPeace(PeerSession &peerSession, Peer &peer)
 {
@@ -299,18 +202,9 @@ bool Torrent::selectPeace(PeerSession &peerSession, Peer &peer)
   while (!this->pStatusMtx.try_lock());
   while (!pieceFound && !endSearch)
   {
-    //while (!peer.pStatusMtx.try_lock());
-    // std::cout << peer.port << "---" << "peer.pieceIndex =" << peer.pieceIndex << std::endl;
     unsigned int pieceByte = peer.pieceIndex / 8;
     unsigned int pieceBit = peer.pieceIndex % 8;
-
-    // false because peer.availablePieces[338] = 240
-    bool piecePresent = (peer.availablePieces[pieceByte] & (128 >> pieceBit)) > 0 ? true : false;
-
-    //    bool piecePresent = (peer.availablePieces.size() >= (peer.pieceIndex + 1)) ?
-    //      ((peer.availablePieces[pieceByte] & (1 << pieceBit)) >0 ? true : false) :
-    //        false;
-    
+    bool piecePresent = (peer.availablePieces[pieceByte] & (128 >> pieceBit)) > 0 ? true : false;  
     bool pieceNotDownloaded = piecesStatus[peer.pieceIndex] == std::byte(NOT_DOWNLOADED);
     if (pieceNotDownloaded && piecePresent)
     {
@@ -327,7 +221,6 @@ bool Torrent::selectPeace(PeerSession &peerSession, Peer &peer)
         peer.blocksBuffer.selectedPiece = -1;
       }
     }
-    //peer.pStatusMtx.unlock();
   }
   this->pStatusMtx.unlock();
 
@@ -344,9 +237,7 @@ bool Torrent::selectPeace(PeerSession &peerSession, Peer &peer)
       request.length = 13;
       request.payload = Message::makeRequestPayload(peer.pieceIndex, (i * this->blockSize), this->blockSize);
       
-      while (!this->printMtx.try_lock());
-      std::cout << peer.ip << ":" << peer.port << "---" << "Sending1 index=" << peer.pieceIndex << " begin=" << (i * this->blockSize) << std::endl;
-      this->printMtx.unlock();
+      logger.log(DEBUG, (peer.ip + ":" + std::to_string(peer.port) + "---" + "Sending1 index=" + std::to_string(peer.pieceIndex) + " begin=" + std::to_string((i * this->blockSize))));
       peer.blocksBuffer.status[i] = true;
       peerSession.send(request);
     }
@@ -354,9 +245,7 @@ bool Torrent::selectPeace(PeerSession &peerSession, Peer &peer)
   }
   else // to delete
   {
-    while (!this->printMtx.try_lock());
-    std::cout << peer.port << "---" << "No piece found" << std::endl;
-    this->printMtx.unlock();
+    logger.log(DEBUG, std::to_string(peer.port) + "---" + "No piece found");
   }
   return pieceFound;
 }
@@ -369,13 +258,10 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
     peer.threadRunning = true;
     bool availablePieces = false;
     PeerSession peerSession;
-    // DOWNLOAD_STATUS status = DOWNLOADING;
     unsigned int blocksCount = this->pieceLength / this->blockSize;
     unsigned int lastPieceBlocksCount = this->lastPieceLength / this->blockSize;
-    std::cout << "calling " << peer.ip << ":" << peer.port << std::endl;
+    logger.log(DEBUG, "calling " + peer.ip + ":" + std::to_string(peer.port));
     peerSession.open(peer.ip, peer.port);
-    // peerSession.open("145.239.206.200", 44444);
-    // peerSession.open("79.135.104.8", 33280);new
     if (!peerSession.handshake(this->infoHash, this->peerId))
       throw TorrentException(HANDSHAKE_ERROR);
     while (!this->statusMtx.try_lock());
@@ -393,7 +279,7 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
     interested.length = 1;
     peerSession.send(interested);
 
-    std::cout << "thread" << peer.ip <<":" << peer.port << "started" << std::endl;
+    logger.log(DEBUG, "Thread" + peer.ip + ":" + std::to_string(peer.port) + "started");
     bool exit = false;
     while (status == DOWNLOADING && !exit)
     {
@@ -402,12 +288,10 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
       {
         case UNCHOKE:
         {
-          while (!this->printMtx.try_lock());
-          std::cout << peer.port << "---" << "UNCHOKE" << std::endl;
-          this->printMtx.unlock();
+          logger.log(DEBUG, std::to_string(peer.port) + "--- UNCHOKE");
+
           if (peer.status == CHOKED)
           {
-            //peer.blocksBuffer.reset();
             availablePieces = selectPeace(peerSession, peer);
             peer.status = UNCHOKED;
           }
@@ -415,20 +299,14 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
         }
         case EMPTY:
         {
-          while (!this->printMtx.try_lock());
-          std::cout << peer.port << "---" << "EMPTY" << std::endl;
-          std::cout << "status is" << status << std::endl;
-          this->printMtx.unlock();
-          //peer.blocksBuffer.reset();
+          logger.log(DEBUG, std::to_string(peer.port) + "--- EMPTY");
           while (!this->pStatusMtx.try_lock());
           int selectedPiece = peer.blocksBuffer.selectedPiece;
           if (selectedPiece != -1)
           {
             piecesStatus[selectedPiece] = std::byte(NOT_DOWNLOADED);
             peer.blocksBuffer.selectedPiece = -1;
-            while (!this->printMtx.try_lock());
-            std::cout << "releasing piece" << selectedPiece << std::endl;
-            this->printMtx.unlock();
+            logger.log(DEBUG, "releasing piece" + std::to_string(selectedPiece));
           }
           this->pStatusMtx.unlock();
           exit = true;
@@ -436,13 +314,9 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
         }
         case CHOKE:
         {
-          while (!this->printMtx.try_lock());
-          std::cout << peer.port << "---" << "CHOKE" << std::endl;
-          std::cout << "status is" << status << std::endl;
-          this->printMtx.unlock();
+          logger.log(DEBUG, std::to_string(peer.port) + "--- CHOKE");
           if (peer.status == UNCHOKED)
           {
-            //peer.blocksBuffer.reset();
             peer.status = CHOKED;
             while (!this->pStatusMtx.try_lock());
             int selectedPiece = peer.blocksBuffer.selectedPiece;
@@ -450,9 +324,7 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
             {
              piecesStatus[selectedPiece] = std::byte(NOT_DOWNLOADED);
              peer.blocksBuffer.selectedPiece = -1;
-             while (!this->printMtx.try_lock());
-             std::cout << "releasing piece" << peer.pieceIndex << std::endl;
-             this->printMtx.unlock();
+             logger.log(DEBUG, "releasing piece" + std::to_string(peer.pieceIndex));
             }
             this->pStatusMtx.unlock();
           }
@@ -460,18 +332,11 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
         }
         case HAVE:
         {
-          //std::cout << peer.port << "---" << "HAVE" << std::endl;
           unsigned int newPieceIndex = (message.payload[0] << 24) + (message.payload[1] << 16) + (message.payload[2] << 8) + message.payload[3];
           unsigned int newPieceByte = newPieceIndex / 8;
           unsigned int newPieceBit = newPieceIndex % 8;
 
-          while (!this->printMtx.try_lock());
-          std::cout << peer.port << "---" << "HAVE" << std::endl;
-          std::cout << "newPieceIndex is " << newPieceIndex << std::endl;
-          std::cout << "newPieceByte is " << newPieceByte << std::endl;
-          std::cout << "newPieceBit is " << newPieceBit << std::endl;
-          this->printMtx.unlock();
-
+          logger.log(DEBUG, std::to_string(peer.port) + "--- HAVE");
           peer.availablePieces[newPieceByte] &= (1 << newPieceBit);
           if (availablePieces == false && peer.status == UNCHOKED)
             availablePieces = selectPeace(peerSession, peer);
@@ -482,14 +347,10 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
           unsigned int blocksCount = this->pieceLength / this->blockSize;
           unsigned int lastBlocksCount = this->lastPieceLength / this->blockSize;
           int blocks = peer.pieceIndex == (piecesNum - 1) ? lastBlocksCount : blocksCount;
-          // Add a control to check if the block received is for the exspected piece.
           unsigned int index = (message.payload[0] << 24) + (message.payload[1] << 16) + (message.payload[2] << 8) + (message.payload[3]);
           unsigned int begin = (message.payload[4] << 24) + (message.payload[5] << 16) + (message.payload[6] << 8) + message.payload[7];
           
-          while (!this->printMtx.try_lock());
-          std::cout << peer.ip << ":" << peer.port << "---" << "Received index=" << index << " begin=" << begin << std::endl;
-          this->printMtx.unlock();
-
+          logger.log(DEBUG, peer.ip + ":" + std::to_string(peer.port) + "--- Received index=" + std::to_string(index) + " begin=" + std::to_string(begin));
           if (peer.pieceIndex == index)
           {
             peer.blocksBuffer.num++;
@@ -514,15 +375,11 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
                 ;
                 rcvPiecesNum++;
                 
-                while (!this->printMtx.try_lock());
-                std::cout << peer.port << "---" << "Found piece " << peer.pieceIndex << std::endl;
-                this->printMtx.unlock();
-                
+                logger.log(DEBUG, std::to_string(peer.port) + "--- Found piece " + std::to_string(peer.pieceIndex));
                 piecesStatus[peer.pieceIndex] = static_cast<std::byte>(DOWNLOADED);
                 this->pStatusMtx.unlock();
                 while (!pQueueMtx.try_lock())
                   ;
-                //PieceBuffer pieceBuffer(peer.pieceIndex, std::move(peer.blocksBuffer.data));
                 PieceBuffer pieceBuffer(peer.pieceIndex, peer.blocksBuffer.data);
                 this->piecesQueue.push(pieceBuffer);
                 if (rcvPiecesNum == piecesNum)
@@ -533,21 +390,18 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
                   _break = true;
                 }
                 pQueueMtx.unlock();
-                //peer.pStatusMtx.unlock();
                 if (_break)
                   break;
               }
               else
               {
-                std::cout << peer.port << "---" << "HASH ERROR " << peer.pieceIndex << std::endl;
+                logger.log(DEBUG, std::to_string(peer.port) + "--- HASH ERROR " + std::to_string(peer.pieceIndex));
                 while (!this->pStatusMtx.try_lock())
                   ;
                 piecesStatus[peer.pieceIndex] = std::byte(NOT_DOWNLOADED);
-
                 this->pStatusMtx.unlock();
               }
               peer.blocksBuffer.num = 0;
-              //peer.blocksBuffer.reset();
               peer.pieceIndex = (++peer.pieceIndex) % piecesNum;
               availablePieces = selectPeace(peerSession, peer);
             }
@@ -564,11 +418,7 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
                 request.id = REQUEST;
                 request.length = 13;
                 request.payload = Message::makeRequestPayload(peer.pieceIndex, (peer.blocksBuffer.index * this->blockSize), this->blockSize);
-                
-                while (!this->printMtx.try_lock());
-                std::cout << peer.ip << ":" << peer.port << "---" << "Sending2 index=" << peer.pieceIndex << " begin=" << (peer.blocksBuffer.index * this->blockSize) << std::endl;
-                this->printMtx.unlock();
-                
+                logger.log(DEBUG, peer.ip + ":" + std::to_string(peer.port) + "--- Sending2 index=" + std::to_string(peer.pieceIndex) + " begin=" + std::to_string((peer.blocksBuffer.index * this->blockSize)));
                 peerSession.send(request);
               }
             }
@@ -580,28 +430,17 @@ void Torrent::downloadFromPeer(std::string ip, unsigned short port, unsigned int
   } 
   catch (TorrentException &ex)
   {
-    while (!this->printMtx.try_lock());
-    std::cout << "Exception-1 on peer" << peer.ip << ":" << peer.port << std::endl;
-    std::cout << ex.description() << std::endl;
-    this->printMtx.unlock();
+    logger.log(DEBUG, "Exception-1 on peer" + peer.ip + ":" + std::to_string(peer.port));
   }
   catch (const std::exception &ex)
   {
-     while (!this->printMtx.try_lock());
-    std::cout << "Exception-2 on peer" << peer.ip << ":" << peer.port << std::endl;
-    std::cout << ex.what() << std::endl;
-    this->printMtx.unlock();
+    logger.log(DEBUG, "Exception-2 on peer" + peer.ip + ":" + std::to_string(peer.port));
   }
   catch (...)
   {
-     while (!this->printMtx.try_lock());
-    std::cout << "Exception-3 on peer" << peer.ip << ":" << peer.port << std::endl;
-    this->printMtx.unlock();
+    logger.log(DEBUG, "Exception-3 on peer" + peer.ip + ":" + std::to_string(peer.port));
   }
-  //this->peers.erase(peer.ip + ":" + std::to_string(peer.port));
-  while (!this->printMtx.try_lock());
-  std::cout << "thread" << peer.ip <<":" << peer.port << "completed" << std::endl;
-  this->printMtx.unlock();
+  logger.log(DEBUG, "Thread" + peer.ip + ":" + std::to_string(peer.port) + "completed");
 }
 
 void Torrent::storePieces(std::string downloadedFilePath)
@@ -616,7 +455,6 @@ void Torrent::storePieces(std::string downloadedFilePath)
   }
 
   while (storedPieces < this->piecesNum)
-  // while (storedPieces < 100)
   {
     while (!pQueueMtx.try_lock())
       ;
@@ -624,10 +462,7 @@ void Torrent::storePieces(std::string downloadedFilePath)
     {
       PieceBuffer pieceBuffer = std::move(this->piecesQueue.front());
       this->piecesQueue.pop();
-      
-      while (!this->printMtx.try_lock());
-      std::cout << "storing piece:" << pieceBuffer.index << std::endl;
-      this->printMtx.unlock();
+      logger.log(DEBUG, "Storing piece:" + std::to_string(pieceBuffer.index));
 
       pQueueMtx.unlock();
       fileDesc.seekp(pieceBuffer.index * this->pieceLength);
@@ -641,5 +476,5 @@ void Torrent::storePieces(std::string downloadedFilePath)
     }
   }
   fileDesc.close();
-  std::cout << "store completed!!!" << std::endl;
+  logger.log(DEBUG, "Store completed!!!");
 }
